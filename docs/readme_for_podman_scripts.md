@@ -67,6 +67,15 @@ Additional compiler options, such as `--release`, `--no-debug`, and `-o`, are pa
 
 If the project has a `shard.yml`, its dependencies are installed before compilation, otherwise, dependency installation is skipped. 
 
+Use `--deps-only` to install dependencies without compiling or linking the application:
+
+```sh
+crystal_build_amd64_binary --deps-only
+crystal_build_arm64_binary --deps-only
+```
+
+Run from the project root; dependencies are installed into `lib/`. Add `-f` to force installation instead of reusing the dependency layer, for example: `crystal_build_arm64_binary --deps-only -f`.
+
 ### Cache controls
 
 | Option | Behavior |

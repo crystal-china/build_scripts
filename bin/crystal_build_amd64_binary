@@ -12,7 +12,7 @@ cat <<'HEREDOC' > $docker_file
 
 ARG alpine_mirror=mirrors.ustc.edu.cn
 
-FROM crystallang/crystal:1-alpine AS official_release
+FROM crystallang/crystal:1-alpine AS dependencies
 
 ARG alpine_mirror
 RUN sed -i "s/dl-cdn.alpinelinux.org/$alpine_mirror/g" /etc/apk/repositories
@@ -39,6 +39,8 @@ RUN --mount=type=cache,target=/root/.cache/shards \
             --skip-postinstall \
             --skip-executables; \
     fi
+
+FROM dependencies AS compile
 
 # 使后面的 CMD 命令 cache 失效
 ARG CACHEBUST_ARG
@@ -88,9 +90,13 @@ if [ -s "$build_flags_conf" ]; then
 fi
 
 crystal_args=()
+deps_only=false
 
 while (( $# > 0 )); do
     case "$1" in
+        --deps-only)
+            deps_only=true
+            ;;
         -f)
             BUILD_ARGS+=(
                 --build-arg "FORCE_ARG=$(date +%s%N)"
@@ -133,6 +139,10 @@ BUILD_ARGS+=(
 
 
 # 如果使用 podman, 已经帮你处理了 -v $PWD:/app 时会遇到的权限的问题，爽歪歪
-podman build "${BUILD_ARGS[@]}"
+podman build "${BUILD_ARGS[@]}" --target dependencies .
+
+[[ "$deps_only" == true ]] && exit 0
+
+podman build "${BUILD_ARGS[@]}" --target compile .
 
 # podman run -v $PWD:/app $tag_name "${@}"

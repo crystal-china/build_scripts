@@ -21,7 +21,7 @@ ARG alpine_mirror=mirrors.ustc.edu.cn
 # 如果不指定 --platform, docker 会自动选择和命令行 --platform 指定的相同架构。
 # 这里强制指定使用和宿主机相同的架构进行 cross compile 操作。
 # 你当然可以在 ARM64 中完成编译 + 链接所有步骤，但是使用宿主机相同平台编译性能好得多。
-FROM --platform=$BUILDPLATFORM alpine:$ALPINE_VERSION AS cross_compile
+FROM --platform=$BUILDPLATFORM alpine:$ALPINE_VERSION AS dependencies
 
 ARG alpine_mirror
 RUN sed -i "s/dl-cdn.alpinelinux.org/$alpine_mirror/g" /etc/apk/repositories
@@ -61,6 +61,8 @@ RUN --mount=type=cache,target=/root/.cache/shards \
             --skip-postinstall \
             --skip-executables; \
     fi
+
+FROM dependencies AS cross_compile
 
 # 使后面的 CMD 命令 cache 失效
 ARG CACHEBUST_ARG
@@ -160,9 +162,13 @@ if [ -s "$build_flags_conf" ]; then
 fi
 
 crystal_args=()
+deps_only=false
 
 while (( $# > 0 )); do
     case "$1" in
+        --deps-only)
+            deps_only=true
+            ;;
         -f)
             BUILD_ARGS+=(
                 --build-arg "FORCE_ARG=$(date +%s%N)"
@@ -208,8 +214,12 @@ BUILD_ARGS+=(
 )
 
 
-podman buildx build "${BUILD_ARGS[@]}" --target cross_compile .
+podman build "${BUILD_ARGS[@]}" --target dependencies .
 
-podman buildx build "${BUILD_ARGS[@]}" --target target_linking .
+[[ "$deps_only" == true ]] && exit 0
+
+podman build "${BUILD_ARGS[@]}" --target cross_compile .
+
+podman build "${BUILD_ARGS[@]}" --target target_linking .
 
 # binary=$(cat bin/app.sh |grep -o -e '-o [^ ]*' |cut -d' ' -f2)
