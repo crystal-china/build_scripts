@@ -12,7 +12,7 @@ cat <<'HEREDOC' > $docker_file
 # -*- mode: dockerfile-ts; -*-
 
 # 确保 build 和 linking 是同一个 alpine 版本
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=edge
 # mirrors.ustc.edu.cn mirrors.tuna.tsinghua.edu.cn
 ARG alpine_mirror=mirrors.ustc.edu.cn
 
@@ -213,10 +213,11 @@ BUILD_ARGS+=(
     --build-arg "CRYSTAL_ARGS=${crystal_args[*]}"
 )
 
+if [[ "$deps_only" == true ]]; then
+    podman build "${BUILD_ARGS[@]}" --target dependencies .
 
-podman build "${BUILD_ARGS[@]}" --target dependencies .
-
-[[ "$deps_only" == true ]] && exit 0
+    exit 0
+fi
 
 podman build "${BUILD_ARGS[@]}" --target cross_compile .
 
