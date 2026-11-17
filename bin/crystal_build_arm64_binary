@@ -121,6 +121,20 @@ RUN set -eux; \
     g++ make automake libtool autoconf git \
     ;
 
+# 从源码编译普通机器码的 GMP 静态库；Alpine 修复 LTO 版本不匹配后可删除此步骤。
+RUN set -eux; \
+    apk add --no-cache --virtual .gmp-build-deps curl m4 xz; \
+    curl -fL --retry 3 https://mirrors.ustc.edu.cn/gnu/gmp/gmp-6.3.0.tar.xz -o /tmp/gmp.tar.xz; \
+    echo "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898  /tmp/gmp.tar.xz" | sha256sum -c -; \
+    tar -xf /tmp/gmp.tar.xz -C /tmp; \
+    cd /tmp/gmp-6.3.0; \
+    ./configure --prefix=/usr --disable-shared --enable-static --with-pic CFLAGS="-O3 -fno-lto -std=gnu17"; \
+    make -j"$(nproc)"; \
+    make install; \
+    cd /; \
+    rm -rf /tmp/gmp-6.3.0 /tmp/gmp.tar.xz; \
+    apk del .gmp-build-deps
+
 WORKDIR /app
 
 ARG CACHEBUST_ARG
