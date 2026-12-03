@@ -17,7 +17,23 @@ FROM crystallang/crystal:1-alpine AS dependencies
 ARG alpine_mirror
 RUN sed -i "s/dl-cdn.alpinelinux.org/$alpine_mirror/g" /etc/apk/repositories
 
-RUN apk add --no-cache gmp-static
+RUN apk add --no-cache gmp-static zlib-static
+
+RUN set -eux; \
+    apk add --no-cache --virtual .libgit2-build-deps cmake make gcc musl-dev curl; \
+    curl -fL --retry 3 --retry-all-errors https://codeload.github.com/libgit2/libgit2/tar.gz/refs/tags/v1.9.7 -o /tmp/libgit2.tar.gz; \
+    echo "1a4fbe7589e814777ae76b64734ad80f4ecad22cd33a22682a2aaea4ae5375e7  /tmp/libgit2.tar.gz" | sha256sum -c -; \
+    tar -xf /tmp/libgit2.tar.gz -C /tmp; \
+    cmake -S /tmp/libgit2-1.9.7 -B /tmp/libgit2-build \
+        -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release \
+        -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTS=OFF -DBUILD_CLI=OFF \
+        -DUSE_SSH=OFF -DUSE_HTTPS=OFF \
+        -DUSE_HTTP_PARSER=builtin -DREGEX_BACKEND=regcomp; \
+    cmake --build /tmp/libgit2-build --parallel "$(nproc)"; \
+    cmake --install /tmp/libgit2-build; \
+    ln -s libgit2.pc /usr/lib/pkgconfig/git2.pc; \
+    rm -rf /tmp/libgit2-1.9.7 /tmp/libgit2-build /tmp/libgit2.tar.gz; \
+    apk del .libgit2-build-deps
 
 WORKDIR /app
 
