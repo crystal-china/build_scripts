@@ -39,7 +39,7 @@ fi
 cat <<HEREDOC > $docker_file
 ARG ALPINE_VERSION=3.24
 
-FROM --platform=\$BUILDPLATFORM alpine:\${ALPINE_VERSION} AS runtime_data
+FROM --platform=\$BUILDPLATFORM docker.io/alpine:\${ALPINE_VERSION} AS runtime_data
 
 RUN apk add --no-cache ca-certificates tzdata
 

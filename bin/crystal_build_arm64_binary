@@ -21,7 +21,7 @@ ARG alpine_mirror=mirrors.ustc.edu.cn
 # 如果不指定 --platform, docker 会自动选择和命令行 --platform 指定的相同架构。
 # 这里强制指定使用和宿主机相同的架构进行 cross compile 操作。
 # 你当然可以在 ARM64 中完成编译 + 链接所有步骤，但是使用宿主机相同平台编译性能好得多。
-FROM --platform=$BUILDPLATFORM alpine:$ALPINE_VERSION AS dependencies
+FROM --platform=$BUILDPLATFORM docker.io/alpine:$ALPINE_VERSION AS dependencies
 
 ARG alpine_mirror
 RUN sed -i "s/dl-cdn.alpinelinux.org/$alpine_mirror/g" /etc/apk/repositories
@@ -100,7 +100,7 @@ RUN --mount=type=cache,target=/root/.cache/crystal \
 
 # 如果这里不指定 --platform, 则 docker 会自动选择根据命令行 --platform 指定的架构
 # 因为命令行需要指定 --platform linux/arm64/v8，因此，这里使用  ARM64 架构
-FROM alpine:$ALPINE_VERSION as target_linking
+FROM docker.io/alpine:$ALPINE_VERSION as target_linking
 
 ARG alpine_mirror
 RUN sed -i "s/dl-cdn.alpinelinux.org/$alpine_mirror/g" /etc/apk/repositories
