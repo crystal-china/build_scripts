@@ -62,7 +62,7 @@ Rebuild with --static, or use a base image containing the required libraries."
 fi
 
 cat <<HEREDOC > $docker_file
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 
 FROM --platform=\$BUILDPLATFORM docker.io/alpine:\${ALPINE_VERSION} AS runtime_data
 
