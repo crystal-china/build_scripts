@@ -123,7 +123,7 @@ RUN --mount=type=cache,target=/var/cache/apk \
     xz-static \
     libgit2-static \
     libssh2-static \
-    g++ make automake libtool autoconf git \
+    g++ make cmake automake libtool autoconf git curl \
     ;
 
 # 从源码编译普通机器码的 GMP 静态库；Alpine 修复 LTO 版本不匹配后可删除此步骤。
@@ -142,7 +142,6 @@ RUN --mount=type=cache,target=/var/cache/apk \
 
 # Alpine does not package libllhttp.a yet; build only this missing static dependency.
 RUN set -eux; \
-    apk add --no-cache --virtual .llhttp-build-deps cmake curl; \
     curl -fL --retry 3 --retry-all-errors https://codeload.github.com/nodejs/llhttp/tar.gz/refs/tags/release/v9.4.4 -o /tmp/llhttp.tar.gz; \
     echo "5600adb1498f82a9c719b8eb19310021737388e0d92362a6d47be532710d3c96  /tmp/llhttp.tar.gz" | sha256sum -c -; \
     tar -xf /tmp/llhttp.tar.gz -C /tmp; \
@@ -151,8 +150,7 @@ RUN set -eux; \
         -DLLHTTP_BUILD_STATIC_LIBS=ON -DLLHTTP_BUILD_SHARED_LIBS=OFF; \
     cmake --build /tmp/llhttp-build --parallel "$(nproc)"; \
     install -m 644 /tmp/llhttp-build/libllhttp.a /usr/lib/libllhttp.a; \
-    rm -rf /tmp/llhttp-release-v9.4.4 /tmp/llhttp-build /tmp/llhttp.tar.gz; \
-    apk del .llhttp-build-deps
+    rm -rf /tmp/llhttp-release-v9.4.4 /tmp/llhttp-build /tmp/llhttp.tar.gz
 
 WORKDIR /app
 
