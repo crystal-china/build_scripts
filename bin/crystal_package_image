@@ -2,6 +2,8 @@
 
 set -Eeuo pipefail
 
+ALPINE_VERSION=${ALPINE_VERSION:-3.25}
+
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 usage() {
@@ -62,11 +64,15 @@ Rebuild with --static, or use a base image containing the required libraries."
 fi
 
 cat <<HEREDOC > $docker_file
-ARG ALPINE_VERSION=3.25
+ARG ALPINE_VERSION
 
 FROM --platform=\$BUILDPLATFORM docker.io/alpine:\${ALPINE_VERSION} AS runtime_data
 
-RUN apk add --no-cache ca-certificates tzdata
+RUN --mount=type=cache,target=/var/cache/apk \
+    set -eux; \
+    apk add \
+    --update --cache-packages \
+    ca-certificates tzdata
 
 FROM scratch
 
@@ -88,7 +94,7 @@ HEREDOC
 
 BUILD_ARGS=(
     --platform "$platform"
-    --build-arg "ALPINE_VERSION=${ALPINE_VERSION:-3.24}"
+    --build-arg "ALPINE_VERSION=${ALPINE_VERSION}"
     --pull=always
     -t "$tag_name"
     -f "$docker_file"

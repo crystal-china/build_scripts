@@ -27,9 +27,10 @@ ARG alpine_mirror
 RUN sed -i "s/dl-cdn.alpinelinux.org/$alpine_mirror/g" /etc/apk/repositories
 
 # crystal 依赖：libevent-dev libevent-static llvm16-libs musl-dev pcre2-dev gc-dev gcc
-RUN set -eux; \
+RUN --mount=type=cache,target=/var/cache/apk \
+    set -eux; \
     apk add \
-    --update \
+    --update --cache-packages \
     ca-certificates \
     yaml-dev \
     openssl-dev \
@@ -109,9 +110,10 @@ RUN sed -i "s/dl-cdn.alpinelinux.org/$alpine_mirror/g" /etc/apk/repositories
 # Add trusted CAs for communicating with external services and required build tooling
 # 额外添加了 -dev 包，也允许编译动态版本。
 # g++ 依赖 libc-dev, libc-dev 依赖 musl-dev, g++ 也依赖 gcc
-RUN set -eux; \
+RUN --mount=type=cache,target=/var/cache/apk \
+    set -eux; \
     apk add \
-    --update \
+    --update --cache-packages \
     gc-static pcre2-static libevent-static \
     sqlite-static openssl-libs-static \
     yaml-static \
@@ -119,6 +121,8 @@ RUN set -eux; \
     libxml2-static \
     gmp-static \
     xz-static \
+    libgit2-static \
+    libssh2-static \
     g++ make automake libtool autoconf git \
     ;
 
@@ -135,8 +139,6 @@ RUN set -eux; \
 #     cd /; \
 #     rm -rf /tmp/gmp-6.3.0 /tmp/gmp.tar.xz; \
 #     apk del .gmp-build-deps
-
-RUN apk add --update libgit2-static libssh2-static
 
 # Alpine does not package libllhttp.a yet; build only this missing static dependency.
 RUN set -eux; \

@@ -54,9 +54,10 @@ ARG FORCE_ARG
 ARG alpine_mirror
 RUN sed -i "s/dl-cdn.alpinelinux.org/\$alpine_mirror/g" /etc/apk/repositories
 
-RUN set -eux; \
+RUN --mount=type=cache,target=/var/cache/apk \
+    set -eux; \
     apk add \
-    --update \
+    --update --cache-packages \
     gc-static pcre2-static libevent-static \
     sqlite-static openssl-libs-static \
     yaml-static \
