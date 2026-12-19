@@ -70,6 +70,7 @@ FROM --platform=\$BUILDPLATFORM docker.io/alpine:\${ALPINE_VERSION} AS runtime_d
 
 RUN --mount=type=cache,target=/var/cache/apk \
     set -eux; \
+    printf '\n==> Packaging: installing certificates and timezone data\n\n'; \
     apk add \
     --update --cache-packages \
     ca-certificates tzdata
@@ -102,6 +103,7 @@ BUILD_ARGS=(
 )
 
 
+printf '\n==> Package %s image: %s\n\n' "$platform" "$tag_name"
 podman build "${BUILD_ARGS[@]}" .
 
 printf '\nCreated image: %s\n' "$tag_name"
