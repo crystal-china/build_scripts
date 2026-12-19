@@ -36,6 +36,7 @@ RUN set -eux; \
     zlib-dev \
     libunwind-dev \
     libssh2-dev \
+    libgit2-dev \
     lz4-dev \
     sqlite-dev \
     libxml2-dev \
@@ -135,26 +136,26 @@ RUN set -eux; \
 #     rm -rf /tmp/gmp-6.3.0 /tmp/gmp.tar.xz; \
 #     apk del .gmp-build-deps
 
+RUN apk add --update libgit2-static libssh2-static
+
+# Alpine does not package libllhttp.a yet; build only this missing static dependency.
 RUN set -eux; \
-    apk add --no-cache --virtual .libgit2-build-deps cmake curl; \
-    curl -fL --retry 3 --retry-all-errors https://codeload.github.com/libgit2/libgit2/tar.gz/refs/tags/v1.9.7 -o /tmp/libgit2.tar.gz; \
-    echo "1a4fbe7589e814777ae76b64734ad80f4ecad22cd33a22682a2aaea4ae5375e7  /tmp/libgit2.tar.gz" | sha256sum -c -; \
-    tar -xf /tmp/libgit2.tar.gz -C /tmp; \
-    cmake -S /tmp/libgit2-1.9.7 -B /tmp/libgit2-build \
-        -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release \
-        -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTS=OFF -DBUILD_CLI=OFF \
-        -DUSE_SSH=OFF -DUSE_HTTPS=OFF \
-        -DUSE_HTTP_PARSER=builtin -DREGEX_BACKEND=regcomp; \
-    cmake --build /tmp/libgit2-build --parallel "$(nproc)"; \
-    cmake --install /tmp/libgit2-build; \
-    rm -rf /tmp/libgit2-1.9.7 /tmp/libgit2-build /tmp/libgit2.tar.gz; \
-    apk del .libgit2-build-deps
+    apk add --no-cache --virtual .llhttp-build-deps cmake curl; \
+    curl -fL --retry 3 --retry-all-errors https://codeload.github.com/nodejs/llhttp/tar.gz/refs/tags/release/v9.4.4 -o /tmp/llhttp.tar.gz; \
+    echo "5600adb1498f82a9c719b8eb19310021737388e0d92362a6d47be532710d3c96  /tmp/llhttp.tar.gz" | sha256sum -c -; \
+    tar -xf /tmp/llhttp.tar.gz -C /tmp; \
+    cmake -S /tmp/llhttp-release-v9.4.4 -B /tmp/llhttp-build \
+        -DCMAKE_BUILD_TYPE=MinSizeRel \
+        -DLLHTTP_BUILD_STATIC_LIBS=ON -DLLHTTP_BUILD_SHARED_LIBS=OFF; \
+    cmake --build /tmp/llhttp-build --parallel "$(nproc)"; \
+    install -m 644 /tmp/llhttp-build/libllhttp.a /usr/lib/libllhttp.a; \
+    rm -rf /tmp/llhttp-release-v9.4.4 /tmp/llhttp-build /tmp/llhttp.tar.gz; \
+    apk del .llhttp-build-deps
 
 WORKDIR /app
 
 ARG CACHEBUST_ARG
-RUN sed -i 's/-lgit2/-lgit2 -lz/g' bin/app.sh \
-    && sh -ex bin/app.sh
+RUN sh -ex bin/app.sh
 HEREDOC
 
 cr_file=""
